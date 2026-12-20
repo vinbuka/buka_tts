@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Checkout project
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -32,17 +32,16 @@ jobs:
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
           if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
+            echo "ERROR: sdkmanager not found"
             exit 1
           fi
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
       - name: Accept Android SDK licenses
         run: |
           yes | "$SDKMANAGER" --licenses || true
 
-      - name: Install Android build dependencies
+      - name: Install Android dependencies
         run: |
           "$SDKMANAGER" --install \
             "platforms;android-35" \
@@ -50,19 +49,29 @@ jobs:
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
 
-      - name: Clone Piper Kotlin engine
+      - name: Clone Piper Kotlin
         run: |
-          git clone --recurse-submodules https://github.com/piper-tts-apps/piper-kotlin.git
+          git clone --recurse-submodules \
+            https://github.com/piper-tts-apps/piper-kotlin.git
           cd piper-kotlin
           bash scripts/fetch-native-deps.sh
 
-      - name: Clone Piper Android app
+      - name: Clone Piper Android
         run: |
-          git clone https://github.com/piper-tts-apps/piper-app-android.git
+          git clone \
+            https://github.com/piper-tts-apps/piper-app-android.git
+
+      - name: Check Piper files
+        working-directory: piper-app-android
+        run: |
+          ls -la
+          test -f scripts/stage-espeak-data.sh
+          test -f gradlew
 
       - name: Prepare eSpeak-NG data
         working-directory: piper-app-android
-        run: bash ./stage-espeak-data.sh
+        run: |
+          bash ./scripts/stage-espeak-data.sh
 
       - name: Build APK
         working-directory: piper-app-android
@@ -71,7 +80,7 @@ jobs:
           ./gradlew --no-daemon :app:assembleDebug
 
       - name: Upload APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v4
         with:
           name: offline-dictor-piper-debug
           path: piper-app-android/app/build/outputs/apk/debug/app-debug.apk
