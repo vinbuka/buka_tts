@@ -1,0 +1,64 @@
+name: Build Offline Dictor (Piper Android)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build dependencies
+        run: |
+          sdkmanager --install \\
+            "platforms;android-35" \\
+            "build-tools;35.0.0" \\
+            "ndk;27.0.12077973" \\
+            "cmake;3.22.1"
+
+      - name: Clone Piper Kotlin engine
+        run: |
+          git clone --recurse-submodules https://github.com/piper-tts-apps/piper-kotlin.git
+          cd piper-kotlin
+          bash scripts/fetch-native-deps.sh
+
+      - name: Clone Piper Android app
+        run: |
+          git clone https://github.com/piper-tts-apps/piper-app-android.git
+
+      - name: Prepare eSpeak-NG data
+        working-directory: piper-app-android
+        run: bash ./stage-espeak-data.sh
+
+      - name: Build APK
+        working-directory: piper-app-android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-dictor-piper-debug
+          path: piper-app-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
