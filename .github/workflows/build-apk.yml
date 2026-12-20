@@ -1,3 +1,4 @@
+
 name: Build Offline Dictor (Piper Android)
 
 on:
@@ -29,10 +30,10 @@ jobs:
 
       - name: Install Android build dependencies
         run: |
-          sdkmanager --install \\
-            "platforms;android-35" \\
-            "build-tools;35.0.0" \\
-            "ndk;27.0.12077973" \\
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.0.12077973" \
             "cmake;3.22.1"
 
       - name: Clone Piper Kotlin engine
